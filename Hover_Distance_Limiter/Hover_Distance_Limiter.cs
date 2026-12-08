@@ -81,20 +81,32 @@ public class Hover_Distance_Limiter : IPositionedPipelineElement<IDeviceReport>
 				Pressure_Cutoff(value)
 			))));
 
-		if (output_mode_type == OutputModeType.relative && value is ITabletReport t_report)
-		{
-			var pos = t_report.Position;
-			var accepted = report != null;
+		if (value is ITabletReport t_report){
 
-			var rel = pos - lastPos;
-			if (accepted && lastAccepted){
-				virtualPos += rel;
+			var pos = t_report.Position;
+
+			if (output_mode_type == OutputModeType.relative){
+				var accepted = report != null;
+
+				var rel = pos - lastPos;
+				if (accepted && lastAccepted){
+					virtualPos += rel;
+				}
+
+				lastPos = pos;
+				lastAccepted = accepted;
+
+				pos = virtualPos;
 			}
 
-			lastPos = pos;
-			lastAccepted = accepted;
+			if (Portrait_mode){
+				var X = pos.X;
+				pos.X = -pos.Y;
+				pos.Y = X;
+			}
 
-			t_report.Position = virtualPos;
+			t_report.Position = pos;
+
 			Emit?.Invoke(t_report);
 			return;
 		}
@@ -145,6 +157,11 @@ public class Hover_Distance_Limiter : IPositionedPipelineElement<IDeviceReport>
         "Remove Eraser Reports: Uses Eraser flag to filter out reports where Eraser is True.\n\n" +
         "(Eraser can be found in the tablet debugger for supported tablets.)")]
     public bool Eraser { set; get; }
+
+    [BooleanProperty("Portrait Mode", ""), ToolTip
+        ("Hover Distance Limiter:\n\n" +
+        "Portrait Mode: for when the tablet is used on it's side (here coz I'm lazy)")]
+    public bool Portrait_mode { set; get; }
 
     [Resolved]
     public IDriver driver;
